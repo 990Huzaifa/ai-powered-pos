@@ -1,0 +1,47 @@
+name: Deploy AI Powered POS Frontend
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.15.1
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build React Project
+        env:
+          VITE_API_BASE_URL: https://pos-api.knowheresystems.com
+          VITE_APP_URL: https://pos.knowheresystems.com
+          VITE_ASSETS_URL: https://pos-api.knowheresystems.com
+          VITE_PLATFORM_DOMAIN: pos.knowheresystems.com
+        run: npm run build
+
+      - name: Check Build
+        run: |
+          echo "Build files:"
+          ls -la dist
+
+      - name: Deploy Dist via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          local-dir: ./dist/
+          server-dir: /pos.knowheresystems.com/
