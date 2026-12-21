@@ -37,7 +37,7 @@ export function RestaurantProvider({ children }: { children: ReactNode }) {
         return next;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load restaurants");
+      setError(err instanceof Error ? err.message : "Failed to load brands");
     } finally {
       setLoading(false);
     }

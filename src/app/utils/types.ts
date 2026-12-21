@@ -1,3 +1,18 @@
+export type TenantLimit = {
+  key: string;
+  label: string;
+  allowed: number;
+  used: number | null;
+  remaining: number | null;
+};
+
+export type TenantLimits = {
+  plan: { id: string; title: string } | null;
+  status: string | null;
+  expiresAt: string | null;
+  limits: TenantLimit[];
+};
+
 export type Restaurant = {
   id: string;
   name: string;

@@ -54,7 +54,7 @@ export default function Customers() {
   return (
     <>
       <PageHeader title="Customers">
-        Walk-in is created per restaurant. WhatsApp contacts auto-register on first message.
+        Walk-in is created per brand. WhatsApp contacts auto-register on first message.
       </PageHeader>
       <div className="relative mb-4 w-64">
         <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
@@ -74,7 +74,7 @@ export default function Customers() {
                 <TableHead>Name</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>Source</TableHead>
-                <TableHead>Restaurant</TableHead>
+                <TableHead>Brand</TableHead>
                 <TableHead>Last seen</TableHead>
                 <TableHead>Joined</TableHead>
                 <TableHead className="w-12" />
@@ -232,7 +232,7 @@ function CustomerSheet({
                     }
                   />
                   <Row label="Source" value={sourceLabel[data.source ?? ""] ?? data.source} />
-                  <Row label="Restaurant" value={data.restaurant?.name} />
+                  <Row label="Brand" value={data.restaurant?.name} />
                   <Row label="Last seen" value={formatDate(data.lastSeenAt)} />
                   <Row label="Joined" value={formatDate(data.createdAt)} />
                 </dl>

@@ -86,7 +86,7 @@ export function DataState({
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-sm">{label}</Label>
+      <Label className="text-sm font-medium text-neutral-800">{label}</Label>
       {children}
     </div>
   );

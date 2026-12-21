@@ -10,6 +10,7 @@ import {
   type AuthBranch,
   type AuthTenant,
   type AuthUser,
+  type TenantLimits,
 } from "@/app/utils";
 
 type MeResponse = AuthUser & {
@@ -63,6 +64,15 @@ export function RequireAuth() {
           }
         }
 
+        if (nextActive?.restaurantId) {
+          localStorage.setItem(SELECTED_RESTAURANT_KEY, nextActive.restaurantId);
+        }
+        let limits = current.limits ?? null;
+        try {
+          limits = await apiGet<TenantLimits>("/tenant/limits");
+        } catch {
+          // keep stored limits if refresh fails
+        }
         setAuthSession({
           ...current,
           accessToken,
@@ -70,10 +80,8 @@ export function RequireAuth() {
           tenant: tenant ?? current.tenant,
           branches: nextBranches,
           activeBranch: nextActive,
+          limits,
         });
-        if (nextActive?.restaurantId) {
-          localStorage.setItem(SELECTED_RESTAURANT_KEY, nextActive.restaurantId);
-        }
         window.dispatchEvent(new Event("pos-auth-changed"));
       } catch {
         // keep existing session

@@ -48,6 +48,7 @@ import {
 } from "./ui/dropdown-menu";
 import { BranchSelect } from "./BranchSelect";
 import { Icon3D } from "./Icon3D";
+import { LimitsProvider } from "./LimitsContext";
 import { RestaurantProvider } from "./RestaurantContext";
 import { RestaurantSelect } from "./RestaurantSelect";
 import { useAuthSession } from "./useAuthSession";
@@ -75,7 +76,7 @@ const nav: NavItem[] = [
   { to: "/payments", label: "Payments", icon: CreditCard, img: "/icons/icon-3d-revenue.jpg", tone: "green" },
   { to: "/inbox", label: "Inbox", icon: MessageSquare, img: "/icons/icon-3d-chat.jpg", tone: "blue" },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, img: "/icons/icon-3d-chat.jpg", tone: "teal" },
-  { to: "/restaurants", label: "Restaurants", icon: Store, img: "/icons/icon-3d-menu.jpg", tone: "orange" },
+  { to: "/brands", label: "Brands", icon: Store, img: "/icons/icon-3d-menu.jpg", tone: "orange" },
   { to: "/branches", label: "Branches", icon: Building2, img: "/icons/icon-3d-delivery.jpg", tone: "slate" },
   { to: "/settings", label: "Settings", icon: Settings, tone: "slate" },
 ];
@@ -197,6 +198,7 @@ export function Layout() {
 
   return (
     <RestaurantProvider>
+      <LimitsProvider>
       <div className="flex h-screen overflow-hidden bg-[#f3f4f6]">
         {mobileOpen && (
           <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMobileOpen(false)} />
@@ -315,7 +317,7 @@ export function Layout() {
             <div className="relative hidden min-w-0 flex-1 md:block md:max-w-md">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="h-10 rounded-full border-black/5 bg-white pl-9 shadow-sm"
+                className="h-10 rounded-full border-neutral-300 bg-white pl-9 shadow-sm"
                 placeholder="Search anything..."
               />
             </div>
@@ -362,6 +364,7 @@ export function Layout() {
           </main>
         </div>
       </div>
+      </LimitsProvider>
     </RestaurantProvider>
   );
 }

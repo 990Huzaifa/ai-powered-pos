@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { DataState, PageHeader } from "../components/PageParts";
+import { PlanLimitsCard } from "../components/PlanLimitsCard";
 import {
   apiGet,
   formatDate,
@@ -69,6 +70,9 @@ export default function Settings() {
               />
             </CardContent>
           </Card>
+          <div className="lg:col-span-2">
+            <PlanLimitsCard />
+          </div>
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Permissions</CardTitle>

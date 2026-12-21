@@ -7,7 +7,7 @@ export function RestaurantSelect({ className }: { className?: string }) {
   return (
     <Select value={selectedId || undefined} onValueChange={select} disabled={loading || !restaurants.length}>
       <SelectTrigger className={className ?? "w-56 bg-card"} size="default">
-        <SelectValue placeholder={loading ? "Loading..." : "No restaurants"} />
+        <SelectValue placeholder={loading ? "Loading..." : "No brands"} />
       </SelectTrigger>
       <SelectContent>
         {restaurants.map((r) => (

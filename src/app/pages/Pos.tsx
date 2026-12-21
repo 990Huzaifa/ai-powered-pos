@@ -279,7 +279,7 @@ export default function PosPage() {
 
   const placeOrder = async () => {
     if (!restaurantId) {
-      toast.error("Select a restaurant first");
+      toast.error("Select a brand first");
       return;
     }
     const activeBranch = getAuthSession()?.activeBranch;
@@ -343,7 +343,7 @@ export default function PosPage() {
   };
 
   if (!restaurantsLoading && !restaurantId) {
-    return <EmptyState message="Create a restaurant before using POS." />;
+    return <EmptyState message="Create a brand before using POS." />;
   }
 
   const catalogLoading = mode === "items" ? items.loading || categories.loading : deals.loading;
@@ -358,7 +358,7 @@ export default function PosPage() {
           <div className="flex items-center gap-2">
             <h1 className="font-display text-lg font-bold tracking-tight">POS</h1>
             <span className="hidden text-muted-foreground sm:inline">·</span>
-            <p className="truncate text-sm text-muted-foreground">{selected?.name ?? "Select restaurant"}</p>
+            <p className="truncate text-sm text-muted-foreground">{selected?.name ?? "Select brand"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -408,7 +408,7 @@ export default function PosPage() {
             ) : catalogError ? (
               <ErrorState message={catalogError} onRetry={catalogRetry} />
             ) : catalogEmpty ? (
-              <EmptyState message={mode === "items" ? "No menu items for this restaurant." : "No deals available."} />
+              <EmptyState message={mode === "items" ? "No menu items for this brand." : "No deals available."} />
             ) : mode === "items" ? (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {availableItems.map((item) => {

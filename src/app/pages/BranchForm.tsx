@@ -66,7 +66,7 @@ export default function BranchForm() {
       return;
     }
     if (isNew && !selectedId) {
-      toast.error("Select a restaurant first");
+      toast.error("Select a brand first");
       return;
     }
     setSaving(true);

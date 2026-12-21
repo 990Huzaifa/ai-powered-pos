@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Icon3D } from "../components/Icon3D";
 import { ErrorState } from "../components/PageParts";
+import { PlanLimitsCard } from "../components/PlanLimitsCard";
 import { Card, CardContent } from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
 import { useAuthSession } from "../components/useAuthSession";
@@ -118,7 +119,7 @@ export default function Dashboard() {
             {greeting()}, {firstName}!
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Here&apos;s what&apos;s happening across your restaurants today.
+            Here&apos;s what&apos;s happening across your brands today.
           </p>
         </div>
         <div className="rounded-full border border-black/5 bg-white px-4 py-2 text-sm text-muted-foreground shadow-sm">
@@ -144,13 +145,15 @@ export default function Dashboard() {
         ))}
       </div>
 
+      <PlanLimitsCard compact />
+
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="rounded-3xl border-black/5 shadow-sm">
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-semibold">Operations</h2>
-                <p className="text-sm text-muted-foreground">Live restaurant snapshot</p>
+                <p className="text-sm text-muted-foreground">Live brand snapshot</p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

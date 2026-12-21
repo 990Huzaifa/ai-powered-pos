@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSer
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { DataState, Field, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
+import { useLimits } from "../components/LimitsContext";
 import { useRestaurants } from "../components/RestaurantContext";
 import {
   apiGet,
@@ -35,21 +36,25 @@ const slugify = (value: string) =>
 
 export default function Restaurants() {
   const { restaurants, loading, error, reload } = useRestaurants();
+  const { atLimit } = useLimits();
   const [editing, setEditing] = useState<Restaurant | "new" | null>(null);
   const [hoursFor, setHoursFor] = useState<Restaurant | null>(null);
+  const brandLimitReached = atLimit("BRAND");
 
   return (
     <>
       <PageHeader
-        title="Restaurants"
+        title="Brands"
         actions={
-          <Button onClick={() => setEditing("new")}>
-            <Plus /> Add restaurant
+          <Button onClick={() => setEditing("new")} disabled={brandLimitReached}>
+            <Plus /> Add brand
           </Button>
         }
-      />
+      >
+        {brandLimitReached ? "Brand limit reached." : null}
+      </PageHeader>
       <Card className="overflow-hidden p-0">
-        <DataState loading={loading} error={error} empty={!restaurants.length} emptyMessage="No restaurants." onRetry={reload}>
+        <DataState loading={loading} error={error} empty={!restaurants.length} emptyMessage="No brands." onRetry={reload}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -166,7 +171,7 @@ function RestaurantDialog({
     <Dialog open={!!value} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{edit ? "Edit restaurant" : "New restaurant"}</DialogTitle>
+          <DialogTitle>{edit ? "Edit brand" : "New brand"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <Field label="Name">

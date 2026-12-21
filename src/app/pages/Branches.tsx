@@ -7,12 +7,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSerialCell, TableSerialHead } from "../components/ui/table";
 import { DataState, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
+import { useLimits } from "../components/LimitsContext";
 import { useRestaurants } from "../components/RestaurantContext";
 import { apiGet, unwrapList, useAsync, type Branch } from "@/app/utils";
 
 export default function Branches() {
   const navigate = useNavigate();
   const { restaurants, selectedId, select } = useRestaurants();
+  const { atLimit } = useLimits();
+  const branchLimitReached = atLimit("BRANCHES");
 
   const query = useMemo(() => {
     const params = new URLSearchParams();
@@ -31,17 +34,19 @@ export default function Branches() {
       <PageHeader
         title="Branches"
         actions={
-          <Button onClick={() => navigate("/branches/new")} disabled={!selectedId}>
+          <Button onClick={() => navigate("/branches/new")} disabled={!selectedId || branchLimitReached}>
             <Plus /> Add branch
           </Button>
         }
       >
-        Shared menu per restaurant. Orders and WhatsApp are branch-wise.
+        {branchLimitReached
+          ? "Branch limit reached."
+          : "Shared menu per brand. Orders and WhatsApp are branch-wise."}
       </PageHeader>
       <div className="mb-4">
         <Select value={selectedId || undefined} onValueChange={select}>
           <SelectTrigger className="w-64 bg-card">
-            <SelectValue placeholder="Restaurant" />
+            <SelectValue placeholder="Brand" />
           </SelectTrigger>
           <SelectContent>
             {restaurants.map((r) => (

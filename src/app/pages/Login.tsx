@@ -7,14 +7,17 @@ import { Input } from "../components/ui/input";
 import { Field } from "../components/PageParts";
 import {
   APP_NAME,
+  apiGet,
   apiJson,
   errMsg,
+  getAuthSession,
   isAuthenticated,
   SELECTED_RESTAURANT_KEY,
   setAuthSession,
   type AuthBranch,
   type AuthTenant,
   type AuthUser,
+  type TenantLimits,
 } from "@/app/utils";
 
 type SignInResponse = {
@@ -33,9 +36,6 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const fieldClass =
-    "h-11 rounded-xl border border-neutral-300 bg-white px-3 text-sm text-neutral-950 shadow-sm placeholder:text-neutral-400 focus-visible:border-neutral-900 focus-visible:ring-neutral-900/15";
 
   if (isAuthenticated()) return <Navigate to="/" replace />;
 
@@ -63,6 +63,13 @@ export default function Login() {
       });
       if (activeBranch?.restaurantId) {
         localStorage.setItem(SELECTED_RESTAURANT_KEY, activeBranch.restaurantId);
+      }
+      try {
+        const limits = await apiGet<TenantLimits>("/tenant/limits");
+        const current = getAuthSession();
+        if (current) setAuthSession({ ...current, limits });
+      } catch {
+        // session stays valid if limits fail
       }
       navigate("/", { replace: true });
     } catch (err) {
@@ -94,7 +101,7 @@ export default function Login() {
             autoFocus
             autoComplete="email"
             placeholder="you@company.com"
-            className={fieldClass}
+            className="h-11"
           />
         </Field>
         <Field label="Password">
@@ -106,7 +113,7 @@ export default function Login() {
               required
               autoComplete="current-password"
               placeholder="Enter password"
-              className={`${fieldClass} pr-11`}
+              className="h-11 pr-11"
             />
             <button
               type="button"
@@ -138,7 +145,7 @@ export default function Login() {
               onChange={(e) => setTenantCode(e.target.value)}
               autoComplete="off"
               placeholder="Optional"
-              className={fieldClass}
+              className="h-11"
             />
           </div>
         ) : (

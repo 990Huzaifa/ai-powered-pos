@@ -396,7 +396,7 @@ function ZoneDialog({
       return;
     }
     if (!edit && !restaurantId) {
-      toast.error("Select a restaurant first");
+      toast.error("Select a brand first");
       return;
     }
     setSaving(true);

@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSer
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { DataState, Field, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
+import { useLimits } from "../components/LimitsContext";
 import { useRestaurants } from "../components/RestaurantContext";
 import {
   apiGet,
@@ -65,6 +66,8 @@ type NumberDialogState =
 
 export default function WhatsAppPage() {
   const { restaurants, selectedId, select } = useRestaurants();
+  const { atLimit } = useLimits();
+  const whatsappLimitReached = atLimit("WHATSAPP");
   const [numberDialog, setNumberDialog] = useState<NumberDialogState>(null);
   const [qrAccount, setQrAccount] = useState<WhatsappAccount | null>(null);
 
@@ -147,7 +150,7 @@ export default function WhatsAppPage() {
             <Button
               size="sm"
               onClick={() => openAdd()}
-              disabled={!config.data?.enabled || branchesWithoutNumber.length === 0}
+              disabled={!config.data?.enabled || branchesWithoutNumber.length === 0 || whatsappLimitReached}
             >
               <Plus /> Add number
             </Button>
@@ -157,7 +160,9 @@ export default function WhatsAppPage() {
           </div>
         }
       >
-        Connect each branch via WAHA (QR scan). No Meta Cloud API.
+        {whatsappLimitReached
+          ? "WhatsApp limit reached."
+          : "Connect each branch via WAHA (QR scan). No Meta Cloud API."}
       </PageHeader>
 
       {config.data && !config.data.enabled ? (
@@ -171,7 +176,7 @@ export default function WhatsAppPage() {
       <div className="mb-4">
         <Select value={selectedId || undefined} onValueChange={select}>
           <SelectTrigger className="w-64 bg-card">
-            <SelectValue placeholder="Restaurant" />
+            <SelectValue placeholder="Brand" />
           </SelectTrigger>
           <SelectContent>
             {restaurants.map((r) => (
@@ -262,7 +267,7 @@ export default function WhatsAppPage() {
                           <Button
                             size="sm"
                             onClick={() => openAdd(b)}
-                            disabled={!config.data?.enabled}
+                            disabled={!config.data?.enabled || whatsappLimitReached}
                           >
                             <Plus /> Add number
                           </Button>

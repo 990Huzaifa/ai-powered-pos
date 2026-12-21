@@ -40,7 +40,7 @@ export default function Menu() {
       <>
         <PageHeader title="Menu" />
         <Card>
-          <EmptyState message="Add a restaurant first." />
+          <EmptyState message="Add a brand first." />
         </Card>
       </>
     );

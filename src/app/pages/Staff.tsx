@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSer
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { DataState, Field, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
+import { useLimits } from "../components/LimitsContext";
 import {
   apiGet,
   apiPost,
@@ -30,17 +31,21 @@ export default function StaffPage() {
   const roles = useAsync(async () => unwrapList<StaffRole>(await apiGet("/tenant/roles")));
   const branches = useAsync(async () => unwrapList<Branch>(await apiGet("/tenant/branches")));
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
+  const { atLimit } = useLimits();
+  const staffLimitReached = atLimit("USER") || atLimit("EMPLOYEES");
 
   return (
     <>
       <PageHeader
         title="Staff"
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button onClick={() => setEditing("new")} disabled={staffLimitReached}>
             <Plus /> Add staff
           </Button>
         }
-      />
+      >
+        {staffLimitReached ? "Staff limit reached." : null}
+      </PageHeader>
       <Tabs defaultValue="staff">
         <TabsList>
           <TabsTrigger value="staff">Staff</TabsTrigger>
@@ -269,7 +274,7 @@ function StaffDialog({
             {allBranchRole ? (
               <p className="text-sm text-muted-foreground">Owner can access every branch.</p>
             ) : (
-              <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-3">
+              <div className="max-h-40 space-y-2 overflow-y-auto rounded-xl border border-neutral-300 bg-white p-3 shadow-sm">
                 {branches.length ? (
                   branches.map((b) => (
                     <label key={b.id} className="flex items-center gap-2 text-sm">
