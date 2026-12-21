@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { ChefHat, Loader2 } from "lucide-react";
+import { ChefHat, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -28,9 +28,14 @@ type SignInResponse = {
 export default function Login() {
   const navigate = useNavigate();
   const [tenantCode, setTenantCode] = useState("");
+  const [showTenantCode, setShowTenantCode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const fieldClass =
+    "h-11 rounded-xl border border-neutral-300 bg-white px-3 text-sm text-neutral-950 shadow-sm placeholder:text-neutral-400 focus-visible:border-neutral-900 focus-visible:ring-neutral-900/15";
 
   if (isAuthenticated()) return <Navigate to="/" replace />;
 
@@ -41,7 +46,11 @@ export default function Login() {
       const res = await apiJson<SignInResponse>("/tenant/auth/signin", {
         method: "POST",
         auth: false,
-        json: { email: email.trim(), password, tenantCode: tenantCode.trim() },
+        json: {
+          email: email.trim(),
+          password,
+          ...(tenantCode.trim() ? { tenantCode: tenantCode.trim() } : {}),
+        },
       });
       const activeBranch = res.activeBranch ?? null;
       setAuthSession({
@@ -65,7 +74,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top_left,#2a2a2a_0%,#0a0a0a_45%,#000_100%)] p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-8 shadow-2xl">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-2xl border border-white/10 bg-white p-8 shadow-2xl">
         <div className="flex items-center gap-2.5">
           <div className="flex size-10 items-center justify-center rounded-xl bg-black text-white">
             <ChefHat className="size-5" />
@@ -74,18 +83,74 @@ export default function Login() {
         </div>
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Sign in</h1>
-          <p className="text-sm text-muted-foreground">Use your tenant account.</p>
+          <p className="text-sm text-neutral-500">Use your tenant account.</p>
         </div>
-        <Field label="Tenant code">
-          <Input value={tenantCode} onChange={(e) => setTenantCode(e.target.value)} required autoFocus />
-        </Field>
         <Field label="Email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+            autoComplete="email"
+            placeholder="you@company.com"
+            className={fieldClass}
+          />
         </Field>
         <Field label="Password">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <div className="relative">
+            <Input
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              placeholder="Enter password"
+              className={`${fieldClass} pr-11`}
+            />
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-neutral-500 hover:text-neutral-900"
+              onClick={() => setShowPassword((open) => !open)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
         </Field>
-        <Button type="submit" className="w-full" disabled={loading}>
+        {showTenantCode ? (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Tenant code</span>
+              <button
+                type="button"
+                className="text-xs text-neutral-500 underline-offset-4 hover:text-neutral-900 hover:underline"
+                onClick={() => {
+                  setShowTenantCode(false);
+                  setTenantCode("");
+                }}
+              >
+                Hide
+              </button>
+            </div>
+            <Input
+              value={tenantCode}
+              onChange={(e) => setTenantCode(e.target.value)}
+              autoComplete="off"
+              placeholder="Optional"
+              className={fieldClass}
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="text-left text-sm font-medium text-neutral-700 underline-offset-4 hover:text-black hover:underline"
+            onClick={() => setShowTenantCode(true)}
+          >
+            Have a tenant code?
+          </button>
+        )}
+        <Button type="submit" className="h-11 w-full" disabled={loading}>
           {loading && <Loader2 className="animate-spin" />}
           Sign in
         </Button>
