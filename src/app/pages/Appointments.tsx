@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -261,8 +262,12 @@ export default function Appointments() {
                             Complete
                           </Button>
                         )}
-                        <Button size="sm" variant="outline" onClick={() => openEdit(row)}>Edit</Button>
-                        <Button size="sm" variant="outline" onClick={() => void remove(row)}>Delete</Button>
+                        <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => openEdit(row)}>
+                          <Pencil />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => void remove(row)}>
+                          <Trash2 />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -329,7 +334,9 @@ export default function Appointments() {
           </div>
           <DialogFooter>
             {editing && (
-              <Button variant="outline" onClick={() => void remove(editing)}>Delete</Button>
+              <Button variant="outline" size="icon" aria-label="Delete" onClick={() => void remove(editing)}>
+                <Trash2 />
+              </Button>
             )}
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
             <Button disabled={saving || !date || !time} onClick={() => void save()}>Save</Button>

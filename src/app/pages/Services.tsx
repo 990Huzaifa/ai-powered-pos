@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -7,8 +7,9 @@ import { Input } from "../components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSerialCell, TableSerialHead } from "../components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { DataState, Field, PageHeader } from "../components/PageParts";
+import { Switch } from "../components/ui/switch";
 import { useRestaurants } from "../components/RestaurantContext";
-import { apiDelete, apiGet, apiPatch, apiPost, errMsg, formatMoney, fromMinorUnits, toMinorUnits, unwrapList, useAsync } from "@/app/utils";
+import { apiDelete, apiGet, apiPatch, apiPost, errMsg, formatMoney, fromMinorUnits, hasPermission, toMinorUnits, unwrapList, useAsync } from "@/app/utils";
 
 type Category = { id: string; name: string };
 type Service = {
@@ -54,6 +55,8 @@ export default function Services() {
   const [saving, setSaving] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
+  const canWrite = hasPermission("SERVICE_WRITE");
+  const canToggle = hasPermission("SERVICE_TOGGLE");
 
   const save = async () => {
     if (!selectedId) return;
@@ -100,6 +103,16 @@ export default function Services() {
       await apiDelete(`/tenant/services/${row.id}`);
       toast.success("Service deleted");
       await Promise.all([services.reload(), deals.reload()]);
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
+  const toggleService = async (row: Service, active: boolean) => {
+    try {
+      await apiPatch(`/tenant/services/${row.id}/active`, { active });
+      toast.success(active ? "Service activated" : "Service deactivated");
+      await services.reload();
     } catch (err) {
       toast.error(errMsg(err));
     }
@@ -160,7 +173,7 @@ export default function Services() {
       <PageHeader
         title="Services"
         actions={
-          tab === "services" ? (
+          !canWrite ? null : tab === "services" ? (
             <Button onClick={() => {
               setEditingService(null);
               setName("");
@@ -203,6 +216,7 @@ export default function Services() {
                   <TableHead>Category</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead className="text-right">Price</TableHead>
+                  <TableHead>Active</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -210,22 +224,36 @@ export default function Services() {
                 {(services.data ?? []).map((row, i) => (
                   <TableRow key={row.id}>
                     <TableSerialCell index={i} />
-                    <TableCell className="font-medium">{row.name}{row.active ? "" : " (off)"}</TableCell>
+                    <TableCell className="font-medium">{row.name}</TableCell>
                     <TableCell>{row.category?.name ?? "-"}</TableCell>
                     <TableCell>{row.durationMinutes} min</TableCell>
                     <TableCell className="text-right">{formatMoney(row.price)}</TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={row.active}
+                        disabled={!canToggle}
+                        onCheckedChange={(active) => void toggleService(row, active)}
+                        aria-label={row.active ? "Deactivate service" : "Activate service"}
+                      />
+                    </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => {
-                          setEditingService(row);
-                          setName(row.name);
-                          setCategoryName(row.category?.name ?? "General");
-                          setDuration(String(row.durationMinutes));
-                          setPrice(fromMinorUnits(row.price));
-                          setOpen(true);
-                        }}>Edit</Button>
-                        <Button size="sm" variant="outline" onClick={() => void removeService(row)}>Delete</Button>
-                      </div>
+                      {canWrite && (
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => {
+                            setEditingService(row);
+                            setName(row.name);
+                            setCategoryName(row.category?.name ?? "General");
+                            setDuration(String(row.durationMinutes));
+                            setPrice(fromMinorUnits(row.price));
+                            setOpen(true);
+                          }}>
+                            <Pencil />
+                          </Button>
+                          <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => void removeService(row)}>
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -260,20 +288,26 @@ export default function Services() {
                     <TableCell>{row.durationMinutes ?? 0} min</TableCell>
                     <TableCell className="text-right">{formatMoney(row.price)}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => {
-                          setEditingDeal(row);
-                          setDealName(row.name);
-                          setDealPrice(fromMinorUnits(row.price));
-                          const next: Record<string, string> = {};
-                          for (const item of row.items ?? []) {
-                            if (item.service?.id) next[item.service.id] = String(item.quantity);
-                          }
-                          setDealQty(next);
-                          setDealOpen(true);
-                        }}>Edit</Button>
-                        <Button size="sm" variant="outline" onClick={() => void removeDeal(row)}>Delete</Button>
-                      </div>
+                      {canWrite && (
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => {
+                            setEditingDeal(row);
+                            setDealName(row.name);
+                            setDealPrice(fromMinorUnits(row.price));
+                            const next: Record<string, string> = {};
+                            for (const item of row.items ?? []) {
+                              if (item.service?.id) next[item.service.id] = String(item.quantity);
+                            }
+                            setDealQty(next);
+                            setDealOpen(true);
+                          }}>
+                            <Pencil />
+                          </Button>
+                          <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => void removeDeal(row)}>
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
