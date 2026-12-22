@@ -27,6 +27,7 @@ import {
   type Deal,
   type ItemVariant,
   type MenuCategory,
+  hasFbrModule,
   type MenuItem,
   type Modifier,
   type ModifierGroup,
@@ -355,7 +356,8 @@ function ItemDialog({
   onSaved: () => void;
 }) {
   const edit = value && value !== "new" ? value : null;
-  const [form, setForm] = useState({ name: "", sku: "", description: "", price: "", categoryId: "", active: true, available: true });
+  const fbrOn = hasFbrModule();
+  const [form, setForm] = useState({ name: "", sku: "", description: "", price: "", categoryId: "", active: true, available: true, hsCode: "", uom: "", saleType: "", taxRate: "", sroScheduleNo: "", sroItemSerialNo: "" });
   const [saving, setSaving] = useState(false);
   const detail = useAsync(() => apiGet<MenuItem>(`/tenant/menu/items/${edit!.id}`), [edit?.id], Boolean(edit));
 
@@ -369,6 +371,12 @@ function ItemDialog({
       categoryId: edit?.category?.id ?? edit?.categoryId ?? "",
       active: edit?.active ?? true,
       available: edit?.available ?? true,
+      hsCode: edit?.hsCode ?? "",
+      uom: edit?.uom ?? "",
+      saleType: edit?.saleType ?? "",
+      taxRate: edit?.taxRate ?? "",
+      sroScheduleNo: edit?.sroScheduleNo ?? "",
+      sroItemSerialNo: edit?.sroItemSerialNo ?? "",
     });
   }, [value, edit]);
 
@@ -389,6 +397,12 @@ function ItemDialog({
         categoryId: form.categoryId,
         active: form.active,
         available: form.available,
+        hsCode: form.hsCode.trim() || undefined,
+        uom: form.uom.trim() || undefined,
+        saleType: form.saleType.trim() || undefined,
+        taxRate: form.taxRate.trim() || undefined,
+        sroScheduleNo: form.sroScheduleNo.trim() || undefined,
+        sroItemSerialNo: form.sroItemSerialNo.trim() || undefined,
       };
       if (edit) await apiPut(`/tenant/menu/items/${edit.id}`, body);
       else await apiPost("/tenant/menu/items", { ...body, restaurantId });
@@ -437,6 +451,28 @@ function ItemDialog({
           <Field label="Description">
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
+          {fbrOn ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="HS code">
+                <Input value={form.hsCode} onChange={(e) => set("hsCode", e.target.value)} />
+              </Field>
+              <Field label="UoM">
+                <Input value={form.uom} onChange={(e) => set("uom", e.target.value)} />
+              </Field>
+              <Field label="Sale type">
+                <Input value={form.saleType} onChange={(e) => set("saleType", e.target.value)} />
+              </Field>
+              <Field label="Tax rate">
+                <Input value={form.taxRate} onChange={(e) => set("taxRate", e.target.value)} />
+              </Field>
+              <Field label="SRO schedule">
+                <Input value={form.sroScheduleNo} onChange={(e) => set("sroScheduleNo", e.target.value)} />
+              </Field>
+              <Field label="SRO serial">
+                <Input value={form.sroItemSerialNo} onChange={(e) => set("sroItemSerialNo", e.target.value)} />
+              </Field>
+            </div>
+          ) : null}
           <div className="flex gap-6">
             <label className="flex items-center gap-2 text-sm">
               <Switch checked={form.active} onCheckedChange={(v) => set("active", v)} /> Active

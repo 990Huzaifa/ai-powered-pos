@@ -11,3 +11,4 @@ export * from "./orderWorkflow";
 export * from "./pusher";
 export * from "./notifySound";
 export * from "./industry";
+export * from "./modules";

@@ -22,6 +22,7 @@ import {
   UserCog,
   Users,
   UtensilsCrossed,
+  Landmark,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -35,6 +36,8 @@ import {
   playNotifySound,
   unlockNotifySound,
   isSalonTenant,
+  hasFbrModule,
+  hasPermission,
   type InboxRealtimePayload,
 } from "@/app/utils";
 import { Avatar, AvatarFallback } from "./ui/avatar";
@@ -81,6 +84,12 @@ const restaurantNav: NavItem[] = [
   { to: "/brands", label: "Brands", icon: Store, img: "/icons/icon-3d-menu.jpg", tone: "orange" },
   { to: "/branches", label: "Branches", icon: Building2, img: "/icons/icon-3d-delivery.jpg", tone: "slate" },
   { to: "/settings", label: "Settings", icon: Settings, tone: "slate" },
+];
+
+const restaurantNavWithFbr: NavItem[] = [
+  ...restaurantNav.slice(0, -1),
+  { to: "/fbr", label: "FBR", icon: Landmark, tone: "green" },
+  restaurantNav[restaurantNav.length - 1],
 ];
 
 const salonNav: NavItem[] = [
@@ -151,7 +160,11 @@ export function Layout() {
   const [unread, setUnread] = useState(0);
   const session = useAuthSession();
   const name = session?.user?.fullName || session?.user?.email || "User";
-  const nav = isSalonTenant() ? salonNav : restaurantNav;
+  const nav = isSalonTenant()
+    ? salonNav
+    : hasFbrModule() && hasPermission("FBR_READ")
+      ? restaurantNavWithFbr
+      : restaurantNav;
 
   useEffect(() => {
     try {

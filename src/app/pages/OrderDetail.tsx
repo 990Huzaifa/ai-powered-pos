@@ -15,6 +15,8 @@ import {
   apiDelete,
   apiGet,
   apiPatch,
+  apiPost,
+  hasFbrModule,
   channelLabel,
   displayStatus,
   errMsg,
@@ -296,6 +298,37 @@ export default function OrderDetail() {
                       <dd>{formatMoney(order.total, order.currency)}</dd>
                     </div>
                   </dl>
+                  {order.fbr?.sale ? (
+                    <div className="rounded-lg border px-3 py-2 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <span className="text-muted-foreground">FBR</span>
+                        <span>{order.fbr.sale.status}</span>
+                      </div>
+                      {order.fbr.sale.fbrInvoiceNumber ? (
+                        <div className="mt-1 break-all text-xs">{order.fbr.sale.fbrInvoiceNumber}</div>
+                      ) : null}
+                      {order.fbr.sale.error ? (
+                        <div className="mt-1 text-xs text-destructive">{order.fbr.sale.error}</div>
+                      ) : null}
+                      {hasFbrModule() && order.fbr.sale.id && order.fbr.sale.status !== "POSTED" ? (
+                        <Button
+                          className="mt-2"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            void apiPost(`/tenant/fbr/invoices/${order.fbr!.sale!.id}/retry`, {})
+                              .then(() => {
+                                toast.success("Retried");
+                                reload();
+                              })
+                              .catch((err) => toast.error(errMsg(err)));
+                          }}
+                        >
+                          Retry
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             </div>

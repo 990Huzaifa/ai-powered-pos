@@ -19,6 +19,7 @@ import Branches from "./pages/Branches";
 import BranchForm from "./pages/BranchForm";
 import WhatsApp from "./pages/WhatsApp";
 import Settings from "./pages/Settings";
+import Fbr from "./pages/Fbr";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
           { path: "branches/:id", element: <BranchForm /> },
           { path: "whatsapp", element: <WhatsApp /> },
           { path: "settings", element: <Settings /> },
+          { path: "fbr", element: <Fbr /> },
         ],
       },
     ],

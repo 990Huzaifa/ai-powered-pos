@@ -31,6 +31,7 @@ import {
   errMsg,
   formatMoney,
   getAuthSession,
+  hasFbrModule,
   printOrderReceipt,
   unwrapList,
   useAsync,
@@ -129,8 +130,13 @@ export default function PosPage() {
   const [customerId, setCustomerId] = useState(WALK_IN_VALUE);
   const [customerName, setCustomerName] = useState("Walk-in");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [buyerNtnCnic, setBuyerNtnCnic] = useState("");
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>("OFFLINE");
+  const [tenderType, setTenderType] = useState("CASH");
+  const fbrOn = hasFbrModule();
+  const [fbrTax, setFbrTax] = useState("0");
+  const [fbrTotal, setFbrTotal] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const [variantPick, setVariantPick] = useState<MenuItem | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
@@ -188,6 +194,32 @@ export default function PosPage() {
     () => cart.reduce((sum, line) => sum + Number(line.unitPrice) * line.quantity, 0),
     [cart],
   );
+
+  useEffect(() => {
+    if (!fbrOn || !restaurantId) {
+      setFbrTax("0");
+      setFbrTotal(null);
+      return;
+    }
+    let cancelled = false;
+    void apiGet<{ tax?: string; total?: string }>(
+      `/tenant/fbr/quote?restaurantId=${encodeURIComponent(restaurantId)}&subtotal=${cartTotal}&tender=${encodeURIComponent(tenderType)}&paymentMethod=${paymentMethod === "ONLINE" ? "ONLINE" : "COD"}`,
+    )
+      .then((quote) => {
+        if (cancelled) return;
+        setFbrTax(quote.tax || "0");
+        setFbrTotal(quote.total || String(cartTotal));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFbrTax("0");
+          setFbrTotal(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fbrOn, restaurantId, cartTotal, tenderType, paymentMethod]);
   const cartCount = useMemo(() => cart.reduce((sum, line) => sum + line.quantity, 0), [cart]);
   const selectedIsWalkIn = customerId === WALK_IN_VALUE || customerId === walkInCustomer?.id;
 
@@ -272,9 +304,11 @@ export default function PosPage() {
     setCart([]);
     setNote("");
     setPaymentMethod("OFFLINE");
+    setTenderType("CASH");
     setCustomerId(walkInCustomer?.id ?? WALK_IN_VALUE);
     setCustomerName(walkInCustomer?.displayName || "Walk-in");
     setCustomerPhone("");
+    setBuyerNtnCnic("");
   };
 
   const placeOrder = async () => {
@@ -301,6 +335,8 @@ export default function PosPage() {
       const order = await apiPost<Order>("/tenant/orders", {
         restaurantId,
         paymentMethod,
+        tenderType: fbrOn ? tenderType : undefined,
+        buyerNtnCnic: fbrOn && buyerNtnCnic.trim() ? buyerNtnCnic.trim() : undefined,
         ...(useWalkIn
           ? {}
           : {
@@ -599,19 +635,51 @@ export default function PosPage() {
               <PayChip
                 active={paymentMethod === "OFFLINE"}
                 label="Cash"
-                onClick={() => setPaymentMethod("OFFLINE")}
+                onClick={() => {
+                  setPaymentMethod("OFFLINE");
+                  setTenderType("CASH");
+                }}
               />
               <PayChip
                 active={paymentMethod === "ONLINE"}
                 label="Online"
-                onClick={() => setPaymentMethod("ONLINE")}
+                onClick={() => {
+                  setPaymentMethod("ONLINE");
+                  setTenderType("ONLINE");
+                }}
               />
             </div>
+            {fbrOn ? (
+              <Input
+                className="h-9"
+                placeholder="Buyer NTN / CNIC"
+                value={buyerNtnCnic}
+                onChange={(e) => setBuyerNtnCnic(e.target.value)}
+              />
+            ) : null}
+            {fbrOn ? (
+              <div className="grid grid-cols-3 gap-1.5">
+                {(["CASH", "CARD", "QR"] as const).map((tender) => (
+                  <PayChip
+                    key={tender}
+                    active={tenderType === tender}
+                    label={tender === "CASH" ? "Cash" : tender === "CARD" ? "Card" : "QR"}
+                    onClick={() => {
+                      setTenderType(tender);
+                      setPaymentMethod(tender === "CASH" ? "OFFLINE" : "ONLINE");
+                    }}
+                  />
+                ))}
+              </div>
+            ) : null}
             <Separator />
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Total</p>
-                <p className="font-display text-xl font-bold leading-none">{formatMoney(cartTotal)}</p>
+                <p className="font-display text-xl font-bold leading-none">{formatMoney(fbrTotal ?? cartTotal)}</p>
+                {fbrOn && Number(fbrTax) > 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">Tax {formatMoney(fbrTax)}</p>
+                ) : null}
               </div>
               <Button className="h-11 min-w-[8.5rem] rounded-xl" disabled={placing || !cart.length} onClick={placeOrder}>
                 {placing ? <Loader2 className="animate-spin" /> : null}

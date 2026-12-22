@@ -143,6 +143,12 @@ export type MenuItem = {
   id: string;
   name: string;
   sku?: string | null;
+  hsCode?: string | null;
+  uom?: string | null;
+  saleType?: string | null;
+  taxRate?: string | null;
+  sroScheduleNo?: string | null;
+  sroItemSerialNo?: string | null;
   description?: string | null;
   basePrice: string;
   currency?: string;
@@ -203,6 +209,20 @@ export type Order = {
   customer?: Customer | null;
   restaurant?: { id: string; name?: string } | null;
   branch?: { id: string; name?: string; code?: string } | null;
+  tenderType?: string | null;
+  fbr?: {
+    sale?: {
+      id?: string;
+      status?: string;
+      fbrInvoiceNumber?: string | null;
+      qrDataUrl?: string | null;
+      error?: string | null;
+    } | null;
+    debitNote?: {
+      status?: string;
+      fbrInvoiceNumber?: string | null;
+    } | null;
+  } | null;
   items?: OrderItem[];
   history?: {
     id?: string;

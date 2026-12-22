@@ -129,6 +129,15 @@ export function buildReceiptHtml(order: Order) {
   ${order.deliveryFee && Number(order.deliveryFee) > 0 ? row("Delivery", money(order.deliveryFee, order.currency)) : ""}
   <div class="row total"><span>TOTAL</span><span>${esc(money(order.total, order.currency))}</span></div>
   ${
+    order.fbr?.sale?.fbrInvoiceNumber
+      ? `<hr class="rule" /><div class="center muted">FBR Digital Invoicing System</div>
+         <div class="muted">FBR No: ${esc(order.fbr.sale.fbrInvoiceNumber)}</div>
+         ${order.fbr.sale.qrDataUrl ? `<div class="center" style="margin-top:8px"><img src="${esc(order.fbr.sale.qrDataUrl)}" width="96" height="96" style="width:1in;height:1in" alt="FBR QR" /></div>` : ""}`
+      : order.fbr?.sale?.status
+        ? `<hr class="rule" /><div class="center muted">FBR invoice ${esc(order.fbr.sale.status.toLowerCase())}</div>`
+        : ""
+  }
+  ${
     order.fulfillmentType === "DELIVERY" &&
     order.addressSnapshot &&
     typeof order.addressSnapshot.address === "string" &&
