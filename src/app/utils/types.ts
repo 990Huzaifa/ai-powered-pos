@@ -13,6 +13,56 @@ export type TenantLimits = {
   limits: TenantLimit[];
 };
 
+export type TenantMaster = {
+  tenant: {
+    id: string;
+    code: string;
+    name: string;
+    email: string;
+    industryType: string;
+    isActive: boolean;
+    status: string;
+    createdAt?: string;
+    updatedAt?: string;
+  };
+  profile: {
+    displayName: string;
+    logoUrl: string | null;
+    phone: string | null;
+    address: string | null;
+    supportEmail: string | null;
+  } | null;
+  settings: {
+    timezone: string;
+    currency: string;
+    baseUom: string;
+    baseLocale: string;
+  } | null;
+  theme: {
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    darkMode: boolean;
+  } | null;
+  geoPolicy: {
+    scopeType: string;
+    countryId: string | null;
+    stateId: string | null;
+    isActive: boolean;
+  } | null;
+  modules: {
+    id: string;
+    key: string | null;
+    name: string | null;
+    enabled: boolean;
+  }[];
+  subscription: {
+    status: string;
+    expiresAt: string | null;
+    plan: { id: string; title: string } | null;
+  } | null;
+};
+
 export type Restaurant = {
   id: string;
   name: string;

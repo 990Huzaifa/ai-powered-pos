@@ -23,6 +23,10 @@ Requires the Nest API at `VITE_API_BASE_URL` (default `http://localhost:3000`).
 | `VITE_APP_URL` | `http://localhost:5174` |
 | `VITE_PLATFORM_DOMAIN` | `pos.com` |
 
+## User manual
+
+Staff guide, in parts: [docs/user-manual](docs/user-manual/README.md).
+
 ## Notes
 
 - Session is stored in `localStorage` as `pos_tenant_auth`; selected restaurant as `pos_selected_restaurant`.

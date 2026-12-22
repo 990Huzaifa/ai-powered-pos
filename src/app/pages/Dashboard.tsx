@@ -16,7 +16,7 @@ import { PlanLimitsCard } from "../components/PlanLimitsCard";
 import { Card, CardContent } from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
 import { useAuthSession } from "../components/useAuthSession";
-import { apiGet, formatMoney, useAsync, type DashboardStats } from "@/app/utils";
+import { apiGet, formatMoney, isSalonTenant, useAsync, type DashboardStats } from "@/app/utils";
 import { cn } from "../components/ui/utils";
 
 const num = (...values: unknown[]) => {
@@ -95,6 +95,7 @@ export default function Dashboard() {
     apiGet<DashboardStats>("/tenant/dashboard/stats"),
   );
   const s = data ?? {};
+  const salon = isSalonTenant();
   const firstName =
     session?.user?.fullName?.split(" ")[0] ||
     session?.user?.email?.split("@")[0] ||
@@ -119,7 +120,9 @@ export default function Dashboard() {
             {greeting()}, {firstName}!
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Here&apos;s what&apos;s happening across your brands today.
+            {salon
+              ? "Here's what's happening across your salons today."
+              : "Here's what's happening across your brands today."}
           </p>
         </div>
         <div className="rounded-full border border-black/5 bg-white px-4 py-2 text-sm text-muted-foreground shadow-sm">
@@ -136,7 +139,13 @@ export default function Dashboard() {
         {metrics.map((m) => (
           <MetricCard
             key={m.key}
-            label={m.label}
+            label={
+              salon && m.key === "orders"
+                ? "Appointments today"
+                : salon && m.key === "pending"
+                  ? "Pending appointments"
+                  : m.label
+            }
             value={m.get(s)}
             icon={m.icon}
             tone={m.tone}
@@ -153,14 +162,14 @@ export default function Dashboard() {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-semibold">Operations</h2>
-                <p className="text-sm text-muted-foreground">Live brand snapshot</p>
+                <p className="text-sm text-muted-foreground">{salon ? "Live salon snapshot" : "Live brand snapshot"}</p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {ops.map((item) => (
+              {ops.filter((item) => !salon || item.label !== "Open chats").map((item) => (
                 <MetricCard
                   key={item.label}
-                  label={item.label}
+                  label={salon && item.label === "Menu items" ? "Services" : item.label}
                   value={item.get(s)}
                   icon={item.icon}
                   tone={item.tone}
@@ -171,7 +180,9 @@ export default function Dashboard() {
               <div className="rounded-2xl border border-dashed border-black/10 bg-slate-50/80 p-4 sm:col-span-2">
                 <p className="text-sm font-medium text-foreground">Today&apos;s focus</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Keep pending orders moving and watch open WhatsApp chats for handovers.
+                  {salon
+                    ? "Keep pending appointments moving and complete walk-in services from POS."
+                    : "Keep pending orders moving and watch open WhatsApp chats for handovers."}
                 </p>
               </div>
             </div>
@@ -183,23 +194,33 @@ export default function Dashboard() {
             <h2 className="font-display text-lg font-semibold">Quick actions</h2>
             <p className="mb-4 text-sm text-muted-foreground">Jump into daily work</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-              {quickActions.map((action) => {
-                const Lucide = action.icon;
+              {quickActions
+                .filter((action) =>
+                  salon ? !["/delivery", "/inbox"].includes(action.to) : true,
+                )
+                .map((action) => {
+                const item =
+                  salon && action.to === "/orders"
+                    ? { ...action, to: "/appointments", label: "Appointments" }
+                    : salon && action.to === "/menu"
+                      ? { ...action, to: "/services", label: "Services" }
+                      : action;
+                const Lucide = item.icon;
                 return (
                   <Link
-                    key={action.to}
-                    to={action.to}
+                    key={item.to}
+                    to={item.to}
                     className="group flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                   >
-                    {action.img ? (
-                      <Icon3D src={action.img} alt={action.label} tone={action.tone} size="sm" />
+                    {item.img ? (
+                      <Icon3D src={item.img} alt={item.label} tone={item.tone} size="sm" />
                     ) : (
                       <span className="flex size-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 shadow-sm">
                         <Lucide className="size-4" />
                       </span>
                     )}
                     <span className="text-xs font-medium text-slate-700 group-hover:text-foreground">
-                      {action.label}
+                      {item.label}
                     </span>
                   </Link>
                 );

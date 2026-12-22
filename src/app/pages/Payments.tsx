@@ -25,6 +25,7 @@ import {
   unwrapList,
   useAsync,
   type Payment,
+  isSalonTenant,
 } from "@/app/utils";
 
 const STATUSES = ["UNPAID", "PENDING", "PAID", "FAILED", "EXPIRED", "PARTIALLY_REFUNDED", "REFUNDED"];
@@ -35,7 +36,7 @@ export default function Payments() {
   const [refunding, setRefunding] = useState<Payment | null>(null);
   const [verifying, setVerifying] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const canRefund = hasPermission("PAYMENT_REFUND");
+  const canRefund = hasPermission("PAYMENT_REFUND") && !isSalonTenant();
   const canVerify = hasPermission("ORDER_MANAGE");
 
   const verify = async (p: Payment) => {
@@ -78,7 +79,7 @@ export default function Payments() {
             <TableHeader>
               <TableRow>
                 <TableSerialHead />
-                <TableHead>Order</TableHead>
+                <TableHead>{isSalonTenant() ? "Appointment" : "Order"}</TableHead>
                 <TableHead>Method</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
@@ -91,7 +92,7 @@ export default function Payments() {
               {rows.map((p, i) => (
                 <TableRow key={p.id}>
                   <TableSerialCell index={i} />
-                  <TableCell className="font-medium">{p.order?.orderNumber ? `#${p.order.orderNumber}` : "-"}</TableCell>
+                  <TableCell className="font-medium">{p.order?.orderNumber ? `#${p.order.orderNumber}` : (p as Payment & { appointment?: { appointmentNumber?: string } }).appointment?.appointmentNumber ? `#${(p as Payment & { appointment?: { appointmentNumber?: string } }).appointment?.appointmentNumber}` : "-"}</TableCell>
                   <TableCell>{labelize(p.method)}</TableCell>
                   <TableCell>
                     <StatusBadge status={p.status} />

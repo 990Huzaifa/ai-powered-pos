@@ -33,6 +33,7 @@ import {
   INBOX_MESSAGE_EVENT,
   playNotifySound,
   unlockNotifySound,
+  isSalonTenant,
   type InboxRealtimePayload,
 } from "@/app/utils";
 import { Avatar, AvatarFallback } from "./ui/avatar";
@@ -65,7 +66,7 @@ type NavItem = {
   tone: Tone;
 };
 
-const nav: NavItem[] = [
+const restaurantNav: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, img: "/icons/icon-3d-orders.jpg", tone: "blue" },
   { to: "/pos", label: "POS", icon: MonitorSmartphone, img: "/icons/icon-3d-pos.jpg", tone: "teal" },
   { to: "/orders", label: "Orders", icon: Receipt, img: "/icons/icon-3d-orders.jpg", tone: "blue" },
@@ -77,6 +78,18 @@ const nav: NavItem[] = [
   { to: "/inbox", label: "Inbox", icon: MessageSquare, img: "/icons/icon-3d-chat.jpg", tone: "blue" },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, img: "/icons/icon-3d-chat.jpg", tone: "teal" },
   { to: "/brands", label: "Brands", icon: Store, img: "/icons/icon-3d-menu.jpg", tone: "orange" },
+  { to: "/branches", label: "Branches", icon: Building2, img: "/icons/icon-3d-delivery.jpg", tone: "slate" },
+  { to: "/settings", label: "Settings", icon: Settings, tone: "slate" },
+];
+
+const salonNav: NavItem[] = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, img: "/icons/icon-3d-orders.jpg", tone: "blue" },
+  { to: "/pos", label: "POS", icon: MonitorSmartphone, img: "/icons/icon-3d-pos.jpg", tone: "teal" },
+  { to: "/appointments", label: "Appointments", icon: Receipt, img: "/icons/icon-3d-orders.jpg", tone: "blue" },
+  { to: "/services", label: "Services", icon: UtensilsCrossed, img: "/icons/icon-3d-menu.jpg", tone: "red" },
+  { to: "/customers", label: "Customers", icon: Users, img: "/icons/icon-3d-customers.jpg", tone: "purple" },
+  { to: "/staff", label: "Staff", icon: UserCog, img: "/icons/icon-3d-customers.jpg", tone: "purple" },
+  { to: "/payments", label: "Payments", icon: CreditCard, img: "/icons/icon-3d-revenue.jpg", tone: "green" },
   { to: "/branches", label: "Branches", icon: Building2, img: "/icons/icon-3d-delivery.jpg", tone: "slate" },
   { to: "/settings", label: "Settings", icon: Settings, tone: "slate" },
 ];
@@ -135,6 +148,7 @@ export function Layout() {
   const [unread, setUnread] = useState(0);
   const session = useAuthSession();
   const name = session?.user?.fullName || session?.user?.email || "User";
+  const nav = isSalonTenant() ? salonNav : restaurantNav;
 
   useEffect(() => {
     try {

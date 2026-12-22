@@ -3,10 +3,12 @@ import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import Pos from "./pages/Pos";
+import PosSwitch from "./pages/PosSwitch";
 import Orders from "./pages/Orders";
 import OrderDetail from "./pages/OrderDetail";
 import Menu from "./pages/Menu";
+import Services from "./pages/Services";
+import Appointments from "./pages/Appointments";
 import Customers from "./pages/Customers";
 import Staff from "./pages/Staff";
 import Delivery from "./pages/Delivery";
@@ -27,10 +29,12 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { index: true, element: <Dashboard /> },
-          { path: "pos", element: <Pos /> },
+          { path: "pos", element: <PosSwitch /> },
           { path: "orders", element: <Orders /> },
           { path: "orders/:id", element: <OrderDetail /> },
           { path: "menu", element: <Menu /> },
+          { path: "services", element: <Services /> },
+          { path: "appointments", element: <Appointments /> },
           { path: "customers", element: <Customers /> },
           { path: "staff", element: <Staff /> },
           { path: "delivery", element: <Delivery /> },

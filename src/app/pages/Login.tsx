@@ -18,6 +18,7 @@ import {
   type AuthTenant,
   type AuthUser,
   type TenantLimits,
+  type TenantMaster,
 } from "@/app/utils";
 
 type SignInResponse = {
@@ -64,12 +65,26 @@ export default function Login() {
       if (activeBranch?.restaurantId) {
         localStorage.setItem(SELECTED_RESTAURANT_KEY, activeBranch.restaurantId);
       }
-      try {
-        const limits = await apiGet<TenantLimits>("/tenant/limits");
-        const current = getAuthSession();
-        if (current) setAuthSession({ ...current, limits });
-      } catch {
-        // session stays valid if limits fail
+      const current = getAuthSession();
+      if (current) {
+        let limits = current.limits ?? null;
+        let master = current.master ?? null;
+        try {
+          limits = await apiGet<TenantLimits>("/tenant/limits");
+        } catch {
+          // session stays valid if limits fail
+        }
+        try {
+          master = await apiGet<TenantMaster>("/tenant/master");
+        } catch {
+          // session stays valid if master data fails
+        }
+        setAuthSession({
+          ...current,
+          limits,
+          master,
+          tenant: master?.tenant ? { ...current.tenant, ...master.tenant } : current.tenant,
+        });
       }
       navigate("/", { replace: true });
     } catch (err) {

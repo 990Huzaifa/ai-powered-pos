@@ -10,6 +10,7 @@ import {
   type AuthBranch,
   type AuthTenant,
   type AuthUser,
+  type TenantMaster,
 } from "@/app/utils";
 
 type Me = {
@@ -31,9 +32,11 @@ function Row({ label, value }: { label: string; value?: string | null }) {
 export default function Settings() {
   const session = getAuthSession();
   const { data, loading, error, reload } = useAsync(() => apiGet<Me>("/tenant/me"));
+  const masterQuery = useAsync(() => apiGet<TenantMaster>("/tenant/master"));
 
   const user = (data?.user ?? (data?.email ? (data as AuthUser) : undefined)) ?? session?.user;
-  const tenant = (data?.tenant ?? session?.tenant) as AuthTenant | undefined;
+  const master = masterQuery.data ?? session?.master ?? null;
+  const tenant = (master?.tenant ?? data?.tenant ?? session?.tenant) as AuthTenant | undefined;
   const activeBranch = data?.activeBranch ?? session?.activeBranch;
   const permissions = user?.role?.permissions ?? session?.user?.role?.permissions ?? [];
 
@@ -58,8 +61,14 @@ export default function Settings() {
               <CardTitle>Tenant</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Row label="Name" value={tenant?.name} />
+              <Row label="Name" value={master?.profile?.displayName || tenant?.name} />
               <Row label="Code" value={tenant?.code} />
+              <Row label="Industry" value={tenant?.industryType} />
+              <Row label="Email" value={tenant?.email} />
+              <Row label="Phone" value={master?.profile?.phone} />
+              <Row label="Address" value={master?.profile?.address} />
+              <Row label="Timezone" value={master?.settings?.timezone} />
+              <Row label="Currency" value={master?.settings?.currency} />
               <Row
                 label="Active branch"
                 value={

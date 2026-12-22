@@ -19,6 +19,7 @@ import {
   unwrapList,
   useAsync,
   type Customer,
+  isSalonTenant,
 } from "@/app/utils";
 
 const sourceLabel: Record<string, string> = {
@@ -28,6 +29,7 @@ const sourceLabel: Record<string, string> = {
 };
 
 export default function Customers() {
+  const salon = isSalonTenant();
   const { selectedId } = useRestaurants();
   const path = selectedId
     ? `/tenant/customers?restaurantId=${encodeURIComponent(selectedId)}`
@@ -54,7 +56,7 @@ export default function Customers() {
   return (
     <>
       <PageHeader title="Customers">
-        Walk-in is created per brand. WhatsApp contacts auto-register on first message.
+        {salon ? "Walk-in is created per salon." : "Walk-in is created per brand. WhatsApp contacts auto-register on first message."}
       </PageHeader>
       <div className="relative mb-4 w-64">
         <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
@@ -74,7 +76,7 @@ export default function Customers() {
                 <TableHead>Name</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>Source</TableHead>
-                <TableHead>Brand</TableHead>
+                <TableHead>{salon ? "Salon" : "Brand"}</TableHead>
                 <TableHead>Last seen</TableHead>
                 <TableHead>Joined</TableHead>
                 <TableHead className="w-12" />
@@ -95,11 +97,11 @@ export default function Customers() {
                   <TableCell>
                     <SourceBadge source={c.source} />
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{c.restaurant?.name || "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">{c.restaurant?.name || (c as { salon?: { name?: string } }).salon?.name || "-"}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(c.lastSeenAt)}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(c.createdAt)}</TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
-                    {c.waId !== "walkin" ? (
+                    {c.waId !== "walkin" && c.phone !== "walkin" ? (
                       <CustomerDeleteButton
                         customer={c}
                         onDeleted={reload}

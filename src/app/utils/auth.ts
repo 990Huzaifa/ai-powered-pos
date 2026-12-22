@@ -23,6 +23,9 @@ export type AuthTenant = {
   id?: string;
   code?: string;
   name?: string;
+  email?: string;
+  industryType?: string;
+  status?: string;
   [key: string]: unknown;
 };
 
@@ -46,6 +49,7 @@ export type AuthSession = {
   activeBranch: AuthBranch | null;
   signedInAt: string;
   limits?: import("./types").TenantLimits | null;
+  master?: import("./types").TenantMaster | null;
 };
 
 export const AUTH_STORAGE_KEY = "pos_tenant_auth";
@@ -65,6 +69,7 @@ export const getAuthSession = (): AuthSession | null => {
       activeBranch: parsed.activeBranch ?? null,
       signedInAt: parsed.signedInAt ?? new Date().toISOString(),
       limits: parsed.limits ?? null,
+      master: parsed.master ?? null,
     };
   } catch {
     return null;

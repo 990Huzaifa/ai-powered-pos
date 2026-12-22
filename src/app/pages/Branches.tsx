@@ -9,7 +9,7 @@ import { DataState, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
 import { useLimits } from "../components/LimitsContext";
 import { useRestaurants } from "../components/RestaurantContext";
-import { apiGet, unwrapList, useAsync, type Branch } from "@/app/utils";
+import { apiGet, isSalonTenant, unwrapList, useAsync, type Branch } from "@/app/utils";
 
 export default function Branches() {
   const navigate = useNavigate();
@@ -41,12 +41,14 @@ export default function Branches() {
       >
         {branchLimitReached
           ? "Branch limit reached."
-          : "Shared menu per brand. Orders and WhatsApp are branch-wise."}
+          : isSalonTenant()
+            ? "Services and appointments are branch-wise."
+            : "Shared menu per brand. Orders and WhatsApp are branch-wise."}
       </PageHeader>
       <div className="mb-4">
         <Select value={selectedId || undefined} onValueChange={select}>
           <SelectTrigger className="w-64 bg-card">
-            <SelectValue placeholder="Brand" />
+            <SelectValue placeholder={isSalonTenant() ? "Salon" : "Brand"} />
           </SelectTrigger>
           <SelectContent>
             {restaurants.map((r) => (

@@ -10,3 +10,4 @@ export * from "./printReceipt";
 export * from "./orderWorkflow";
 export * from "./pusher";
 export * from "./notifySound";
+export * from "./industry";
