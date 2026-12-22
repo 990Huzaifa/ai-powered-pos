@@ -337,6 +337,7 @@ export type Payment = {
   paidAt?: string | null;
   createdAt?: string;
   order?: { id: string; orderNumber?: string } | null;
+  appointment?: { id: string; appointmentNumber?: string } | null;
   orderId?: string;
   proofUrl?: string | null;
   proofReceivedAt?: string | null;

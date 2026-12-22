@@ -19,6 +19,7 @@ import {
   useAsync,
   type Branch,
   type BranchMenuImage,
+  isSalonTenant,
 } from "@/app/utils";
 
 export default function BranchForm() {
@@ -178,7 +179,7 @@ export default function BranchForm() {
           </Card>
         </div>
 
-        {!isNew && id ? (
+        {!isNew && id && !isSalonTenant() ? (
           <Card className="mt-4">
             <CardContent className="pt-6">
               <BranchMenuImages branchId={id} />

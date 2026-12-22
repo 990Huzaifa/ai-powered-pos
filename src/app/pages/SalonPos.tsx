@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { EmptyState, PageHeader } from "../components/PageParts";
 import { useRestaurants } from "../components/RestaurantContext";
 import { apiGet, apiPost, errMsg, formatMoney, getAuthSession, unwrapList, useAsync } from "@/app/utils";
@@ -26,6 +27,7 @@ type CartLine = {
   unitPrice: number;
   quantity: number;
 };
+type Customer = { id: string; displayName: string; phone?: string; isWalkIn?: boolean };
 
 export default function SalonPos() {
   const { selectedId } = useRestaurants();
@@ -38,6 +40,10 @@ export default function SalonPos() {
     async () => unwrapList<Deal>(await apiGet(`/tenant/services/deals${selectedId ? `?salonId=${selectedId}` : ""}`)),
     [selectedId],
   );
+  const customers = useAsync(
+    async () => unwrapList<Customer>(await apiGet(`/tenant/customers${selectedId ? `?restaurantId=${selectedId}` : ""}`)),
+    [selectedId],
+  );
   const [mode, setMode] = useState<"services" | "deals">("services");
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -45,6 +51,10 @@ export default function SalonPos() {
   const [date, setDate] = useState(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
   const [time, setTime] = useState(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
   const [saving, setSaving] = useState(false);
+  const [customerId, setCustomerId] = useState("walkin");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "ONLINE">("CASH");
+  const walkIn = (customers.data ?? []).find((row) => row.isWalkIn);
+  const selectableCustomers = (customers.data ?? []).filter((row) => !row.isWalkIn);
   const activeServices = (services.data ?? []).filter((s) => s.active);
   const activeDeals = (deals.data ?? []).filter((d) => d.active && d.available);
   const total = useMemo(() => cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0), [cart]);
@@ -75,6 +85,7 @@ export default function SalonPos() {
       await apiPost("/tenant/appointments", {
         salonId: selectedId,
         branchId: session.activeBranch.id,
+        customerId: customerId === "walkin" ? walkIn?.id : customerId,
         items: cart.map((line) =>
           line.kind === "deal"
             ? { dealId: line.id, quantity: line.quantity }
@@ -82,8 +93,9 @@ export default function SalonPos() {
         ),
         startsAt: new Date(`${date}T${time}`).toISOString(),
         payNow: true,
+        paymentMethod,
       });
-      toast.success("Appointment completed");
+      toast.success(paymentMethod === "ONLINE" ? "Appointment completed. Payment pending." : "Appointment completed");
       setCart([]);
     } catch (err) {
       toast.error(errMsg(err));
@@ -167,7 +179,22 @@ export default function SalonPos() {
                 ))}
           </div>
           <Card className="h-fit p-4">
-            <div className="mb-3 font-medium">Walk-in</div>
+            <div className="mb-3 font-medium">Checkout</div>
+            <div className="mb-3">
+              <Select value={customerId} onValueChange={setCustomerId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Customer" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="walkin">Walk-in</SelectItem>
+                  {selectableCustomers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="mb-3 grid grid-cols-2 gap-2">
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
@@ -191,6 +218,22 @@ export default function SalonPos() {
                 </div>
               ))}
               {!cart.length && <div className="text-sm text-muted-foreground">No services selected.</div>}
+            </div>
+            <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-lg border bg-muted/30 p-1">
+              <Button
+                type="button"
+                variant={paymentMethod === "CASH" ? "default" : "ghost"}
+                onClick={() => setPaymentMethod("CASH")}
+              >
+                Cash
+              </Button>
+              <Button
+                type="button"
+                variant={paymentMethod === "ONLINE" ? "default" : "ghost"}
+                onClick={() => setPaymentMethod("ONLINE")}
+              >
+                Online
+              </Button>
             </div>
             <div className="mb-4 text-lg font-semibold">{formatMoney(String(total))}</div>
             <Button className="w-full" disabled={!cart.length || saving} onClick={() => void checkout()}>

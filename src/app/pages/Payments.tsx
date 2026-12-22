@@ -36,15 +36,20 @@ export default function Payments() {
   const [refunding, setRefunding] = useState<Payment | null>(null);
   const [verifying, setVerifying] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const canRefund = hasPermission("PAYMENT_REFUND") && !isSalonTenant();
-  const canVerify = hasPermission("ORDER_MANAGE");
+  const salon = isSalonTenant();
+  const canRefund = hasPermission("PAYMENT_REFUND") && !salon;
+  const canVerify = salon ? hasPermission("PAYMENT_MANAGE") : hasPermission("ORDER_MANAGE");
 
   const verify = async (p: Payment) => {
-    if (!p.order?.id) return;
+    if (!salon && !p.order?.id) return;
     setVerifying(p.id);
     try {
-      await apiPatch(`/tenant/orders/${p.order.id}/payment`, { status: "PAID" });
-      toast.success("Payment verified");
+      if (salon) {
+        await apiPatch(`/tenant/payments/${p.id}`, { status: "PAID", method: p.method === "ONLINE" ? "ONLINE" : "CASH" });
+      } else {
+        await apiPatch(`/tenant/orders/${p.order!.id}/payment`, { status: "PAID" });
+      }
+      toast.success(salon ? "Payment recorded" : "Payment verified");
       reload();
     } catch (err) {
       toast.error(errMsg(err));
@@ -92,7 +97,7 @@ export default function Payments() {
               {rows.map((p, i) => (
                 <TableRow key={p.id}>
                   <TableSerialCell index={i} />
-                  <TableCell className="font-medium">{p.order?.orderNumber ? `#${p.order.orderNumber}` : (p as Payment & { appointment?: { appointmentNumber?: string } }).appointment?.appointmentNumber ? `#${(p as Payment & { appointment?: { appointmentNumber?: string } }).appointment?.appointmentNumber}` : "-"}</TableCell>
+                  <TableCell className="font-medium">{p.order?.orderNumber ? `#${p.order.orderNumber}` : p.appointment?.appointmentNumber ? `#${p.appointment.appointmentNumber}` : "-"}</TableCell>
                   <TableCell>{labelize(p.method)}</TableCell>
                   <TableCell>
                     <StatusBadge status={p.status} />
@@ -110,9 +115,14 @@ export default function Payments() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      {canVerify && p.method === "ONLINE" && p.status === "PENDING" && p.order?.id && (
+                      {canVerify && !salon && p.method === "ONLINE" && p.status === "PENDING" && p.order?.id && (
                         <Button size="sm" disabled={verifying === p.id} onClick={() => void verify(p)}>
                           {verifying === p.id && <Loader2 className="animate-spin" />} Verify
+                        </Button>
+                      )}
+                      {canVerify && salon && p.status !== "PAID" && p.status !== "REFUNDED" && (
+                        <Button size="sm" disabled={verifying === p.id} onClick={() => void verify(p)}>
+                          {verifying === p.id && <Loader2 className="animate-spin" />} Mark paid
                         </Button>
                       )}
                       {p.order?.id && (

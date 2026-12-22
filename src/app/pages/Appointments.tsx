@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DataState, Field, PageHeader } from "../components/PageParts";
 import { StatusBadge } from "../components/StatusBadge";
 import { useRestaurants } from "../components/RestaurantContext";
-import { apiDelete, apiGet, apiPatch, errMsg, formatDate, formatMoney, unwrapList, useAsync } from "@/app/utils";
+import { apiDelete, apiGet, apiPatch, errMsg, formatDate, formatMoney, hasPermission, unwrapList, useAsync } from "@/app/utils";
 
 type Service = { id: string; name: string; active: boolean };
 type Deal = { id: string; name: string; active: boolean; available: boolean };
@@ -29,6 +29,7 @@ type Appointment = {
   notes?: string | null;
   customer?: { displayName?: string };
   items?: AppointmentItem[];
+  payment?: { id: string; status: string; method?: string } | null;
 };
 
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 8);
@@ -79,6 +80,9 @@ export default function Appointments() {
   const [notes, setNotes] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [paying, setPaying] = useState<Appointment | null>(null);
+  const [payMethod, setPayMethod] = useState<"CASH" | "ONLINE">("CASH");
+  const canPay = hasPermission("PAYMENT_MANAGE");
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const activeServices = (services.data ?? []).filter((row) => row.active);
@@ -140,6 +144,21 @@ export default function Appointments() {
       await reload();
     } catch (err) {
       toast.error(errMsg(err));
+    }
+  };
+
+  const collect = async () => {
+    if (!paying?.payment?.id) return;
+    setSaving(true);
+    try {
+      await apiPatch(`/tenant/payments/${paying.payment.id}`, { status: "PAID", method: payMethod });
+      toast.success("Payment recorded");
+      setPaying(null);
+      await reload();
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -241,6 +260,7 @@ export default function Appointments() {
                   <TableHead>Services</TableHead>
                   <TableHead>When</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Payment</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                   <TableHead />
                 </TableRow>
@@ -254,9 +274,24 @@ export default function Appointments() {
                     <TableCell>{itemLabel(row.items)}</TableCell>
                     <TableCell>{formatDate(row.startsAt)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
+                    <TableCell>
+                      <StatusBadge status={row.payment?.status ?? "UNPAID"} />
+                    </TableCell>
                     <TableCell className="text-right">{formatMoney(row.total)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
+                        {canPay && row.payment?.id && row.payment.status !== "PAID" && row.payment.status !== "REFUNDED" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setPayMethod(row.payment?.method === "ONLINE" ? "ONLINE" : "CASH");
+                              setPaying(row);
+                            }}
+                          >
+                            Collect
+                          </Button>
+                        )}
                         {row.status !== "COMPLETED" && row.status !== "CANCELLED" && (
                           <Button size="sm" variant="outline" onClick={() => void setStatusQuick(row.id, "COMPLETED")}>
                             Complete
@@ -340,6 +375,25 @@ export default function Appointments() {
             )}
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
             <Button disabled={saving || !date || !time} onClick={() => void save()}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!paying} onOpenChange={(open) => !open && setPaying(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Collect payment {paying ? `#${paying.appointmentNumber}` : ""}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant={payMethod === "CASH" ? "default" : "outline"} onClick={() => setPayMethod("CASH")}>
+              Cash
+            </Button>
+            <Button variant={payMethod === "ONLINE" ? "default" : "outline"} onClick={() => setPayMethod("ONLINE")}>
+              Online
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPaying(null)}>Cancel</Button>
+            <Button disabled={saving} onClick={() => void collect()}>Mark paid</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
