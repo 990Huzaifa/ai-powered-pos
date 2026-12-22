@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LayoutGrid, List } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -45,6 +46,9 @@ export default function SalonPos() {
     [selectedId],
   );
   const [mode, setMode] = useState<"services" | "deals">("services");
+  const [view, setView] = useState<"grid" | "list">(() =>
+    localStorage.getItem("salon-pos-catalog-view") === "list" ? "list" : "grid",
+  );
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -58,6 +62,33 @@ export default function SalonPos() {
   const activeServices = (services.data ?? []).filter((s) => s.active);
   const activeDeals = (deals.data ?? []).filter((d) => d.active && d.available);
   const total = useMemo(() => cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0), [cart]);
+  const setCatalogView = (next: "grid" | "list") => {
+    setView(next);
+    localStorage.setItem("salon-pos-catalog-view", next);
+  };
+  const catalogItems =
+    mode === "services"
+      ? activeServices.map((service) => ({
+          key: `service:${service.id}`,
+          kind: "service" as const,
+          id: service.id,
+          name: service.name,
+          detail: `${service.durationMinutes} min`,
+          unitPrice: Number(service.price),
+          price: service.price,
+        }))
+      : activeDeals.map((deal) => ({
+          key: `deal:${deal.id}`,
+          kind: "deal" as const,
+          id: deal.id,
+          name: deal.name,
+          detail:
+            (deal.items ?? [])
+              .map((item) => `${item.quantity}x ${item.service?.name ?? "Service"}`)
+              .join(", ") || "Deal",
+          unitPrice: Number(deal.price),
+          price: deal.price,
+        }));
 
   const addLine = (line: Omit<CartLine, "quantity">) => {
     setCart((current) => {
@@ -112,73 +143,74 @@ export default function SalonPos() {
     <>
       <PageHeader title="POS" />
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="mb-4 flex gap-2">
-        <Button variant={mode === "services" ? "default" : "outline"} onClick={() => setMode("services")}>
-          Services
-        </Button>
-        <Button variant={mode === "deals" ? "default" : "outline"} onClick={() => setMode("deals")}>
-          Deals
-        </Button>
-      </div>
       {!loading && empty ? (
         <Card>
           <EmptyState message={mode === "services" ? "Add a service first." : "Add a deal first."} />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {mode === "services"
-              ? activeServices.map((service) => (
-                  <button
-                    key={service.id}
-                    type="button"
-                    onClick={() =>
-                      addLine({
-                        key: `service:${service.id}`,
-                        kind: "service",
-                        id: service.id,
-                        name: service.name,
-                        detail: `${service.durationMinutes} min`,
-                        unitPrice: Number(service.price),
-                      })
-                    }
-                    className="rounded-2xl border bg-white p-4 text-left"
-                  >
-                    <div className="font-medium">{service.name}</div>
-                    <div className="text-sm opacity-80">
-                      {service.durationMinutes} min · {formatMoney(service.price)}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <section className="min-w-0 rounded-2xl border bg-white p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-2">
+                <Button variant={mode === "services" ? "default" : "outline"} onClick={() => setMode("services")}>
+                  Services
+                </Button>
+                <Button variant={mode === "deals" ? "default" : "outline"} onClick={() => setMode("deals")}>
+                  Deals
+                </Button>
+              </div>
+              <div className="flex gap-1">
+                <Button
+                  variant={view === "grid" ? "default" : "outline"}
+                  size="icon"
+                  aria-label="Grid view"
+                  onClick={() => setCatalogView("grid")}
+                >
+                  <LayoutGrid />
+                </Button>
+                <Button
+                  variant={view === "list" ? "default" : "outline"}
+                  size="icon"
+                  aria-label="List view"
+                  onClick={() => setCatalogView("list")}
+                >
+                  <List />
+                </Button>
+              </div>
+            </div>
+            <div className={view === "grid" ? "grid auto-rows-min items-start gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
+              {catalogItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() =>
+                    addLine({
+                      key: item.key,
+                      kind: item.kind,
+                      id: item.id,
+                      name: item.name,
+                      detail: item.detail,
+                      unitPrice: item.unitPrice,
+                    })
+                  }
+                  className={
+                    view === "grid"
+                      ? "h-auto self-start rounded-xl border bg-[#fafafa] p-3 text-left transition hover:border-foreground hover:bg-white"
+                      : "flex w-full items-center justify-between gap-3 rounded-xl border bg-[#fafafa] px-3 py-2.5 text-left transition hover:border-foreground hover:bg-white"
+                  }
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium">{item.name}</div>
+                    <div className="mt-1 text-sm text-muted-foreground">
+                      {view === "grid" ? `${item.detail} · ${formatMoney(item.price)}` : item.detail}
                     </div>
-                  </button>
-                ))
-              : activeDeals.map((deal) => (
-                  <button
-                    key={deal.id}
-                    type="button"
-                    onClick={() =>
-                      addLine({
-                        key: `deal:${deal.id}`,
-                        kind: "deal",
-                        id: deal.id,
-                        name: deal.name,
-                        detail: (deal.items ?? [])
-                          .map((item) => `${item.quantity}x ${item.service?.name ?? "Service"}`)
-                          .join(", "),
-                        unitPrice: Number(deal.price),
-                      })
-                    }
-                    className="rounded-2xl border bg-white p-4 text-left"
-                  >
-                    <div className="font-medium">{deal.name}</div>
-                    <div className="text-sm opacity-80">
-                      {(deal.items ?? [])
-                        .map((item) => `${item.quantity}x ${item.service?.name ?? "Service"}`)
-                        .join(", ") || "Deal"}{" "}
-                      · {formatMoney(deal.price)}
-                    </div>
-                  </button>
-                ))}
-          </div>
-          <Card className="h-fit p-4">
+                  </div>
+                  {view === "list" ? <div className="shrink-0 text-sm font-medium">{formatMoney(item.price)}</div> : null}
+                </button>
+              ))}
+            </div>
+          </section>
+          <Card className="h-fit p-4 lg:sticky lg:top-4">
             <div className="mb-3 font-medium">Checkout</div>
             <div className="mb-3">
               <Select value={customerId} onValueChange={setCustomerId}>
