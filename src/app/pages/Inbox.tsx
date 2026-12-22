@@ -15,6 +15,7 @@ import {
   formatDate,
   getAuthSession,
   INBOX_MESSAGE_EVENT,
+  isSalonTenant,
   unwrapList,
   useAsync,
   type Conversation,
@@ -112,7 +113,9 @@ export default function Inbox() {
           </Button>
         }
       >
-        WhatsApp chats for live orders and handovers.
+        {isSalonTenant()
+          ? "WhatsApp chats for bookings and handovers."
+          : "WhatsApp chats for live orders and handovers."}
       </PageHeader>
 
       <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">

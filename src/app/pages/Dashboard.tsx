@@ -166,7 +166,7 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {ops.filter((item) => !salon || item.label !== "Open chats").map((item) => (
+              {ops.map((item) => (
                 <MetricCard
                   key={item.label}
                   label={salon && item.label === "Menu items" ? "Services" : item.label}
@@ -181,7 +181,7 @@ export default function Dashboard() {
                 <p className="text-sm font-medium text-foreground">Today&apos;s focus</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {salon
-                    ? "Keep pending appointments moving and complete walk-in services from POS."
+                    ? "Keep pending appointments moving, complete walk-in services from POS, and watch open WhatsApp chats."
                     : "Keep pending orders moving and watch open WhatsApp chats for handovers."}
                 </p>
               </div>
@@ -195,9 +195,7 @@ export default function Dashboard() {
             <p className="mb-4 text-sm text-muted-foreground">Jump into daily work</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
               {quickActions
-                .filter((action) =>
-                  salon ? !["/delivery", "/inbox"].includes(action.to) : true,
-                )
+                .filter((action) => (salon ? action.to !== "/delivery" : true))
                 .map((action) => {
                 const item =
                   salon && action.to === "/orders"

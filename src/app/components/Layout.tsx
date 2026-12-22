@@ -90,6 +90,8 @@ const salonNav: NavItem[] = [
   { to: "/customers", label: "Customers", icon: Users, img: "/icons/icon-3d-customers.jpg", tone: "purple" },
   { to: "/staff", label: "Staff", icon: UserCog, img: "/icons/icon-3d-customers.jpg", tone: "purple" },
   { to: "/payments", label: "Payments", icon: CreditCard, img: "/icons/icon-3d-revenue.jpg", tone: "green" },
+  { to: "/inbox", label: "Inbox", icon: MessageSquare, img: "/icons/icon-3d-chat.jpg", tone: "blue" },
+  { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, img: "/icons/icon-3d-chat.jpg", tone: "teal" },
   { to: "/branches", label: "Branches", icon: Building2, img: "/icons/icon-3d-delivery.jpg", tone: "slate" },
   { to: "/settings", label: "Settings", icon: Settings, tone: "slate" },
 ];

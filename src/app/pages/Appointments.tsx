@@ -14,7 +14,7 @@ type Appointment = {
   startsAt: string;
   total: string;
   customer?: { displayName?: string };
-  items?: { name: string }[];
+  items?: { name: string; quantity?: number }[];
 };
 
 export default function Appointments() {
@@ -58,7 +58,11 @@ export default function Appointments() {
                   <TableSerialCell index={i} />
                   <TableCell className="font-medium">#{row.appointmentNumber}</TableCell>
                   <TableCell>{row.customer?.displayName ?? "-"}</TableCell>
-                  <TableCell>{(row.items ?? []).map((item) => item.name).join(", ") || "-"}</TableCell>
+                  <TableCell>
+                    {(row.items ?? [])
+                      .map((item) => (item.quantity && item.quantity > 1 ? `${item.name} x${item.quantity}` : item.name))
+                      .join(", ") || "-"}
+                  </TableCell>
                   <TableCell>{formatDate(row.startsAt)}</TableCell>
                   <TableCell><StatusBadge status={row.status} /></TableCell>
                   <TableCell className="text-right">{formatMoney(row.total)}</TableCell>
