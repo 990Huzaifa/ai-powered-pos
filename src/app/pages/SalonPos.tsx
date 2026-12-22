@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Input } from "../components/ui/input";
 import { EmptyState, PageHeader } from "../components/PageParts";
 import { useRestaurants } from "../components/RestaurantContext";
 import { apiGet, apiPost, errMsg, formatMoney, getAuthSession, unwrapList, useAsync } from "@/app/utils";
@@ -38,7 +39,11 @@ export default function SalonPos() {
     [selectedId],
   );
   const [mode, setMode] = useState<"services" | "deals">("services");
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [date, setDate] = useState(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+  const [time, setTime] = useState(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
   const [saving, setSaving] = useState(false);
   const activeServices = (services.data ?? []).filter((s) => s.active);
   const activeDeals = (deals.data ?? []).filter((d) => d.active && d.available);
@@ -75,6 +80,7 @@ export default function SalonPos() {
             ? { dealId: line.id, quantity: line.quantity }
             : { serviceId: line.id, quantity: line.quantity },
         ),
+        startsAt: new Date(`${date}T${time}`).toISOString(),
         payNow: true,
       });
       toast.success("Appointment completed");
@@ -162,6 +168,10 @@ export default function SalonPos() {
           </div>
           <Card className="h-fit p-4">
             <div className="mb-3 font-medium">Walk-in</div>
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </div>
             <div className="mb-4 space-y-2">
               {cart.map((line) => (
                 <div key={line.key} className="flex items-center justify-between gap-2 text-sm">

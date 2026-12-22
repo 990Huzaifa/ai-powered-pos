@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSer
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { DataState, Field, PageHeader } from "../components/PageParts";
 import { useRestaurants } from "../components/RestaurantContext";
-import { apiGet, apiPost, errMsg, formatMoney, toMinorUnits, unwrapList, useAsync } from "@/app/utils";
+import { apiDelete, apiGet, apiPatch, apiPost, errMsg, formatMoney, fromMinorUnits, toMinorUnits, unwrapList, useAsync } from "@/app/utils";
 
 type Category = { id: string; name: string };
 type Service = {
@@ -24,7 +24,7 @@ type Deal = {
   name: string;
   price: string;
   durationMinutes?: number;
-  items?: { quantity: number; service?: { name: string } }[];
+  items?: { quantity: number; service?: { id: string; name: string } }[];
 };
 
 export default function Services() {
@@ -52,6 +52,8 @@ export default function Services() {
   const [dealPrice, setDealPrice] = useState("");
   const [dealQty, setDealQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
 
   const save = async () => {
     if (!selectedId) return;
@@ -64,15 +66,24 @@ export default function Services() {
           name: categoryName.trim() || "General",
         });
       }
-      await apiPost("/tenant/services", {
-        salonId: selectedId,
-        categoryId: category.id,
-        name: name.trim(),
-        durationMinutes: Number(duration) || 30,
-        price: toMinorUnits(price),
-      });
+      if (editingService) {
+        await apiPatch(`/tenant/services/${editingService.id}`, {
+          name: name.trim(),
+          durationMinutes: Number(duration) || 30,
+          price: toMinorUnits(price),
+        });
+      } else {
+        await apiPost("/tenant/services", {
+          salonId: selectedId,
+          categoryId: category.id,
+          name: name.trim(),
+          durationMinutes: Number(duration) || 30,
+          price: toMinorUnits(price),
+        });
+      }
       toast.success("Service saved");
       setOpen(false);
+      setEditingService(null);
       setName("");
       setPrice("");
       await Promise.all([categories.reload(), services.reload()]);
@@ -80,6 +91,28 @@ export default function Services() {
       toast.error(errMsg(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const removeService = async (row: Service) => {
+    if (!window.confirm(`Delete ${row.name}?`)) return;
+    try {
+      await apiDelete(`/tenant/services/${row.id}`);
+      toast.success("Service deleted");
+      await Promise.all([services.reload(), deals.reload()]);
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
+  const removeDeal = async (row: Deal) => {
+    if (!window.confirm(`Delete ${row.name}?`)) return;
+    try {
+      await apiDelete(`/tenant/services/deals/${row.id}`);
+      toast.success("Deal deleted");
+      await deals.reload();
+    } catch (err) {
+      toast.error(errMsg(err));
     }
   };
 
@@ -94,14 +127,23 @@ export default function Services() {
     }
     setSaving(true);
     try {
-      await apiPost("/tenant/services/deals", {
-        salonId: selectedId,
-        name: dealName.trim(),
-        price: toMinorUnits(dealPrice),
-        items,
-      });
+      if (editingDeal) {
+        await apiPatch(`/tenant/services/deals/${editingDeal.id}`, {
+          name: dealName.trim(),
+          price: toMinorUnits(dealPrice),
+          items,
+        });
+      } else {
+        await apiPost("/tenant/services/deals", {
+          salonId: selectedId,
+          name: dealName.trim(),
+          price: toMinorUnits(dealPrice),
+          items,
+        });
+      }
       toast.success("Deal saved");
       setDealOpen(false);
+      setEditingDeal(null);
       setDealName("");
       setDealPrice("");
       setDealQty({});
@@ -119,11 +161,24 @@ export default function Services() {
         title="Services"
         actions={
           tab === "services" ? (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => {
+              setEditingService(null);
+              setName("");
+              setCategoryName("General");
+              setDuration("30");
+              setPrice("");
+              setOpen(true);
+            }}>
               <Plus /> Add service
             </Button>
           ) : (
-            <Button onClick={() => setDealOpen(true)}>
+            <Button onClick={() => {
+              setEditingDeal(null);
+              setDealName("");
+              setDealPrice("");
+              setDealQty({});
+              setDealOpen(true);
+            }}>
               <Plus /> Add deal
             </Button>
           )
@@ -148,16 +203,30 @@ export default function Services() {
                   <TableHead>Category</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead className="text-right">Price</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(services.data ?? []).map((row, i) => (
                   <TableRow key={row.id}>
                     <TableSerialCell index={i} />
-                    <TableCell className="font-medium">{row.name}</TableCell>
+                    <TableCell className="font-medium">{row.name}{row.active ? "" : " (off)"}</TableCell>
                     <TableCell>{row.category?.name ?? "-"}</TableCell>
                     <TableCell>{row.durationMinutes} min</TableCell>
                     <TableCell className="text-right">{formatMoney(row.price)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="outline" onClick={() => {
+                          setEditingService(row);
+                          setName(row.name);
+                          setCategoryName(row.category?.name ?? "General");
+                          setDuration(String(row.durationMinutes));
+                          setPrice(fromMinorUnits(row.price));
+                          setOpen(true);
+                        }}>Edit</Button>
+                        <Button size="sm" variant="outline" onClick={() => void removeService(row)}>Delete</Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -175,6 +244,7 @@ export default function Services() {
                   <TableHead>Includes</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead className="text-right">Price</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -189,6 +259,22 @@ export default function Services() {
                     </TableCell>
                     <TableCell>{row.durationMinutes ?? 0} min</TableCell>
                     <TableCell className="text-right">{formatMoney(row.price)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="outline" onClick={() => {
+                          setEditingDeal(row);
+                          setDealName(row.name);
+                          setDealPrice(fromMinorUnits(row.price));
+                          const next: Record<string, string> = {};
+                          for (const item of row.items ?? []) {
+                            if (item.service?.id) next[item.service.id] = String(item.quantity);
+                          }
+                          setDealQty(next);
+                          setDealOpen(true);
+                        }}>Edit</Button>
+                        <Button size="sm" variant="outline" onClick={() => void removeDeal(row)}>Delete</Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -199,7 +285,7 @@ export default function Services() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add service</DialogTitle>
+            <DialogTitle>{editingService ? "Edit service" : "Add service"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <Field label="Name">
@@ -224,7 +310,7 @@ export default function Services() {
       <Dialog open={dealOpen} onOpenChange={setDealOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add deal</DialogTitle>
+            <DialogTitle>{editingDeal ? "Edit deal" : "Add deal"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <Field label="Name">

@@ -171,7 +171,7 @@ export default function Dashboard() {
                   key={item.label}
                   label={salon && item.label === "Menu items" ? "Services" : item.label}
                   value={item.get(s)}
-                  icon={item.icon}
+                  icon={salon && item.label === "Menu items" ? "/icons/icon-3d-salon-services.jpg" : item.icon}
                   tone={item.tone}
                   loading={loading}
                   compact
@@ -201,7 +201,7 @@ export default function Dashboard() {
                   salon && action.to === "/orders"
                     ? { ...action, to: "/appointments", label: "Appointments" }
                     : salon && action.to === "/menu"
-                      ? { ...action, to: "/services", label: "Services" }
+                      ? { ...action, to: "/services", label: "Services", img: "/icons/icon-3d-salon-services.jpg" }
                       : action;
                 const Lucide = item.icon;
                 return (
